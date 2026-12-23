@@ -37,6 +37,7 @@ body {
     radial-gradient(ellipse 60% 40% at 5% 60%, var(--glow-b), transparent 70%),
     var(--bg);
   background-attachment: fixed;
+  overflow-x: clip;
   color: var(--text);
   font: 400 1rem/1.6 var(--body);
   padding-block: 0;
@@ -57,23 +58,77 @@ h1 {
 
 /* Caixa com o logo */
 .stage { display: flex; flex-direction: column; align-items: center; margin-top: 24px; }
-.box { width: min(320px, 78vw); background: none; border: none; cursor: pointer; transition: transform .25s; display: block; }
+.box { position: relative; isolation: isolate; width: min(320px, 78vw); background: none; border: none; cursor: pointer; transition: transform .25s; display: block; }
 .box:hover:not(.open) { transform: translateY(-4px); }
 .box.open { cursor: default; }
-.box svg { display: block; width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 0 22px rgba(241, 217, 168, 0.16)); }
-.cue { color: #ffffff; font-weight: 700; font-size: .95rem; margin-top: 10px; min-height: 1.6em; }
+.box svg {
+  display: block; width: 100%; height: auto; overflow: visible;
+  filter: brightness(1) drop-shadow(0 0 22px rgba(241, 217, 168, 0.16)) drop-shadow(0 0 0 rgba(255, 255, 255, 0));
+  transition: filter .4s ease;
+}
+/* luz que pulsa atrás da caixa o tempo todo */
+.box::before {
+  content: ""; position: absolute; inset: -22% -20%; z-index: -1; pointer-events: none; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 255, 255, .34), rgba(210, 225, 255, .14) 58%, transparent 100%);
+  animation: pulsa 2.8s ease-in-out infinite;
+}
+@media (max-width: 520px) { .box::before { inset: -16% -6%; } }
+@keyframes pulsa {
+  0%, 100% { opacity: .3; transform: scale(.9); }
+  50% { opacity: 1; transform: scale(1.06); }
+}
+/* meia luz ao passar o mouse (ou focar com o teclado) */
+@media (hover: hover) {
+  .box:not(.open):hover svg { filter: brightness(1.12) drop-shadow(0 0 30px rgba(255, 255, 255, .42)) drop-shadow(0 0 90px rgba(210, 225, 255, .38)); }
+}
+.box:not(.open):focus-visible svg { filter: brightness(1.12) drop-shadow(0 0 30px rgba(255, 255, 255, .42)) drop-shadow(0 0 90px rgba(210, 225, 255, .38)); }
+/* clarão ao clicar */
+.box.flash svg { animation: clarao 1s ease-out; }
+@keyframes clarao {
+  0%   { filter: brightness(1.55) drop-shadow(0 0 26px rgba(255, 255, 255, .95)) drop-shadow(0 0 70px rgba(255, 255, 255, .8)); }
+  100% { filter: brightness(1) drop-shadow(0 0 22px rgba(241, 217, 168, 0.16)) drop-shadow(0 0 0 rgba(255, 255, 255, 0)); }
+}
+
+/* Feixe de luz e pegadas: da caixa até o botão (3 patas, sem a esquerda da frente) */
+.trilha { position: absolute; left: 0; right: 0; top: 0; height: 0; pointer-events: none; z-index: 1; }
+.trilha .paw {
+  position: absolute; width: 42px; height: 42px; fill: #fff; opacity: 0;
+  filter: drop-shadow(0 0 2px rgba(255, 255, 255, .2));
+}
+.trilha.on .paw { animation: pata .6s ease-out forwards, patabrilho 1.8s ease-in-out infinite; }
+@keyframes patabrilho {
+  0%, 100% { filter: drop-shadow(0 0 2px rgba(255, 255, 255, .2)); }
+  50% { filter: drop-shadow(0 0 8px rgba(255, 255, 255, .85)) drop-shadow(0 0 22px rgba(255, 255, 255, .55)); }
+}
+@keyframes pata { from { opacity: 0; scale: .5; } to { opacity: .55; scale: 1; } }
+.trilha.done .paw { animation: patabrilho 1.8s ease-in-out infinite; opacity: .55; }
+.trilha.sobre { z-index: 3; }
+.trilha.sobre .paw { width: 36px; height: 36px; }
+.voltar { animation: brilhocaixa 2.2s ease-in-out infinite; }
+@keyframes brilhocaixa {
+  0%, 100% { filter: drop-shadow(0 0 0 rgba(255, 255, 255, 0)); }
+  50% { filter: drop-shadow(0 0 12px rgba(255, 255, 255, .6)) drop-shadow(0 0 30px rgba(210, 225, 255, .35)); }
+}
+.assinatura { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 18px auto 0; color: #ffffff; font-weight: 700; font-size: 1.25rem; }
+.coracao { width: 1.3rem; height: auto; display: block; filter: drop-shadow(0 0 6px rgba(229, 35, 61, .55)); }
+.cue { color: #ffffff; font-weight: 700; font-size: 1.05rem; line-height: 1.4; text-align: center; max-width: 32ch; margin: 10px auto 0; min-height: 1.6em; text-wrap: balance; }
 
 /* Fotos */
-.gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); gap: 14px; margin-top: 36px; }
+.gallery { position: relative; z-index: 2; display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 76px; }
+@media (min-width: 720px) { .gallery { grid-template-columns: repeat(3, 1fr); gap: 14px; } }
 .shot {
-  aspect-ratio: 1 / 1; max-width: 100%; border-radius: var(--radius); overflow: hidden;
-  background: var(--panel); border: 1px solid var(--line);
+  aspect-ratio: 1 / 1; min-width: 0; max-width: 100%; border-radius: var(--radius); overflow: hidden;
+  background: rgba(10, 12, 24, .5); border: 1px solid var(--line);
   display: flex; align-items: center; justify-content: center; text-align: center;
   opacity: 0; transform: translateY(-60px) scale(.7);
 }
-.shot.video { grid-column: 1 / -1; aspect-ratio: 16 / 9; max-height: 80vh; background: #000; }
+.photo { display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
+.photo:focus-visible { outline-offset: -4px; }
+.shot img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.videos { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; align-items: start; width: 100%; max-width: 680px; margin: 14px auto 0; }
+@media (min-width: 720px) { .videos { gap: 14px; } }
+.shot.video { aspect-ratio: 9 / 16; background: #000; }
 .shot video { width: 100%; height: 100%; object-fit: contain; display: block; background: #000; }
-.shot img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .ph { color: var(--muted); font-size: .85rem; padding: 0 14px; }
 .gallery.show .shot {
   animation: release .9s cubic-bezier(.2, .8, .2, 1) forwards;
@@ -85,23 +140,58 @@ h1 {
 }
 .hint { color: var(--muted); font-size: .85rem; text-align: center; margin-top: 24px; }
 
-.fim { display: flex; flex-direction: column; align-items: center; margin-top: 40px; }
+.fim { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; margin-top: 40px; }
 .voltar {
-  padding: 12px 28px; border-radius: 999px; cursor: pointer;
-  background: transparent; color: #ffffff; border: 1px solid #ffffff;
-  font: 700 1rem var(--body); transition: background .2s, transform .2s;
+  display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 4px 10px; cursor: pointer;
+  background: none; border: none; color: #ffffff; font: 700 1rem var(--body); transition: transform .2s;
 }
-.voltar:hover { background: rgba(255, 255, 255, .12); transform: translateY(-2px); }
+.voltar svg { width: 132px; height: auto; display: block; overflow: visible; }
+.voltar:hover { transform: translateY(-2px) scale(1.04); }
+
+/* Foto ampliada */
+.lightbox {
+  position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center;
+  background: rgba(3, 4, 10, .97); touch-action: pinch-zoom pan-y;
+  padding: env(safe-area-inset-top, 0px) max(12px, env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px) max(12px, env(safe-area-inset-left, 0px));
+  opacity: 0; transition: opacity .22s;
+}
+.lightbox.on { opacity: 1; }
+.lb-img { max-width: min(96vw, 1200px); max-height: calc(100vh - 110px); max-height: calc(100dvh - 110px); object-fit: contain; border-radius: 8px; display: block; transform: scale(.96); transition: transform .22s; }
+.lightbox.on .lb-img { transform: none; }
+.lb-btn {
+  position: absolute; width: 48px; height: 48px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  background: rgba(255, 255, 255, .1); color: #fff; border: 1px solid var(--line); font: 400 1.9rem/1 var(--body); cursor: pointer;
+}
+.lb-btn:hover { background: rgba(255, 255, 255, .2); }
+.lb-close { top: calc(12px + env(safe-area-inset-top, 0px)); right: max(12px, env(safe-area-inset-right, 0px)); }
+.lb-prev { left: max(8px, env(safe-area-inset-left, 0px)); top: 50%; margin-top: -24px; }
+.lb-next { right: max(8px, env(safe-area-inset-right, 0px)); top: 50%; margin-top: -24px; }
+.lb-count { position: absolute; left: 0; right: 0; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); text-align: center; color: #fff; font-weight: 700; font-size: .95rem; font-variant-numeric: tabular-nums; }
+body.lb-open { overflow: hidden; }
 
 @media (prefers-reduced-motion: reduce) {
   .voltar { transition: none; }
-  .box { transition: none; }
+  .box, .box svg { transition: none; }
+  .box.flash svg, .voltar { animation: none; }
+  .box::before { animation: none; opacity: .6; }
+  .trilha .paw, .trilha.on .paw, .trilha.done .paw { animation: none; }
   .gallery.show .shot { animation: none; opacity: 1; transform: none; }
+  .lightbox, .lb-img { transition: none; }
 }
 </style>
 </head>
 <body>
 <canvas id="sky" aria-hidden="true"></canvas>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="pata" viewBox="0 0 24 24">
+    <ellipse cx="4.6" cy="11.4" rx="2.2" ry="3" transform="rotate(-20 4.6 11.4)"/>
+    <ellipse cx="9.2" cy="6.4" rx="2.2" ry="3"/>
+    <ellipse cx="14.8" cy="6.4" rx="2.2" ry="3"/>
+    <ellipse cx="19.4" cy="11.4" rx="2.2" ry="3" transform="rotate(20 19.4 11.4)"/>
+    <path d="M12 12.4c-3.2 0-6 3.2-6 6 0 2 1.6 3 3.3 3 1 0 1.8-.5 2.7-.5s1.7.5 2.7.5c1.7 0 3.3-1 3.3-3 0-2.8-2.8-6-6-6z"/>
+  </symbol>
+</svg>
 
 <main>
   <h1>Em memória, Pandora</h1>
@@ -129,17 +219,40 @@ h1 {
         </g>
       </svg>
     </button>
-    <p id="cue" class="cue">Clique na caixa</p>
+    <p id="cue" class="cue">Na vida, consequências irreversíveis são desencadeadas ...</p>
   </div>
 
   <div id="gallery" class="gallery" hidden>
   </div>
 
   <div id="fim" class="fim" hidden>
-    <button id="voltar" class="voltar" type="button">Tchau pessoal</button>
-    <p class="cue">Clique no botão</p>
+    <button id="voltar" class="voltar" type="button" aria-label="Fechar a caixa e voltar ao começo">
+      <svg viewBox="14 196 362 316" aria-hidden="true" focusable="false">
+        <g stroke="#fff" stroke-width="12" stroke-linejoin="round" stroke-linecap="round" fill="#07080f">
+          <polygon points="62,282 197,205 332,282 197,359"/>
+          <polygon points="62,282 197,359 197,498 62,420"/>
+          <polygon points="197,359 332,282 332,420 197,498"/>
+          <polygon points="62,282 26,238 161,315 197,359"/>
+          <polygon points="332,282 368,238 233,315 197,359"/>
+        </g>
+      </svg>
+    </button>
+    <p class="cue">Boas, ruins, lembranças que carregamos na alma, agradeço por quem me gerou e gera esperança.</p>
+    <p class="assinatura">Pandora
+      <svg class="coracao" viewBox="0 0 24 22" aria-label="coração vermelho" role="img"><path fill="#e5233d" d="M12 21.2 3.2 12.6C.6 10 .5 5.9 3 3.5c2.3-2.2 5.9-1.9 7.9.5L12 5.3l1.1-1.3c2-2.4 5.6-2.7 7.9-.5 2.5 2.4 2.4 6.5-.2 9.1z"/></svg>
+    </p>
   </div>
+
+  <div id="trilha" class="trilha" aria-hidden="true" hidden></div>
 </main>
+
+<div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-label="Foto ampliada" hidden>
+  <button id="lb-close" class="lb-btn lb-close" type="button" aria-label="Fechar">&times;</button>
+  <button id="lb-prev" class="lb-btn lb-prev" type="button" aria-label="Foto anterior">&#8249;</button>
+  <img id="lb-img" class="lb-img" alt="">
+  <button id="lb-next" class="lb-btn lb-next" type="button" aria-label="Próxima foto">&#8250;</button>
+  <p id="lb-count" class="lb-count" aria-live="polite"></p>
+</div>
 
 <script>
 (function () {
@@ -180,11 +293,151 @@ h1 {
   }
   render(0, 0);
 
+  var trilha = document.getElementById("trilha");
+  var mainEl = document.querySelector("main");
+  var stageEl = document.querySelector(".stage");
+  var trilhaT0 = 0, trilhaDur = 5, trilhaOn = false, trilhaTimer = null;
+  var SVGNS = "http://www.w3.org/2000/svg";
+  // Ciclo de 3 patas: frente direita, traseira esquerda, traseira direita (a pata da frente esquerda não existe)
+  var CICLO = [{ x: 11, r: 172 }, { x: -11, r: 188 }, { x: 11, r: 184 }];
+  function layoutTrilha(first) {
+    var m = mainEl.getBoundingClientRect();
+    function centro(el) { var r = el.getBoundingClientRect(); return { x: r.left - m.left + r.width / 2, y: r.top - m.top + r.height / 2 }; }
+    var sb = stageEl.getBoundingClientRect();
+    // Caminho em zigue-zague por trás das fotos: fila 1 da esquerda para a direita, fila 2 da direita para a esquerda, e assim até o botão
+    var g = gallery.getBoundingClientRect();
+    var vr = voltar.querySelector("svg").getBoundingClientRect();
+    var fora = g.left >= 100;                    // computador: as pontas ficam na margem, por fora das fotos
+    var xL = fora ? -Math.min(140, g.left - 30) : 24;
+    var xR = g.width - xL;
+    var shots = gallery.querySelectorAll(".shot"), rows = [];
+    for (var i = 0; i < shots.length; i++) {
+      var r = shots[i].getBoundingClientRect();
+      var last = rows[rows.length - 1];
+      if (last && Math.abs(last.top - r.top) < 12) { last.bottom = Math.max(last.bottom, r.bottom); }
+      else rows.push({ top: r.top, bottom: r.bottom });
+    }
+    var cxb = sb.left - m.left + sb.width / 2;
+    var y0 = g.top - m.top - 34;                 // linha de saída, logo abaixo da caixa
+    var yb = vr.top - m.top + vr.height / 2;     // altura do botão
+    var ys = [y0];                               // altura de cada linha: a de saída e depois as das fotos e vídeos
+    for (var w = 0; w < rows.length; w++) ys.push((rows[w].top + rows[w].bottom) / 2 - m.top);
+
+    // caminho contínuo, em pontos bem próximos: retas e curvas circulares
+    var pts = [];
+    function reta(x1, y1, x2, y2) {
+      var n = Math.max(1, Math.round(Math.hypot(x2 - x1, y2 - y1) / 8));
+      for (var z = 0; z <= n; z++) pts.push({ x: x1 + (x2 - x1) * z / n, y: y1 + (y2 - y1) * z / n });
+    }
+    function arco(cx, cy, rr, g0, g1) {              // ângulos em graus; g1 < g0 gira no sentido anti-horário
+      var n = Math.max(4, Math.round(Math.abs(g1 - g0) * Math.PI / 180 * rr / 8));
+      for (var z = 0; z <= n; z++) {
+        var ang = (g0 + (g1 - g0) * z / n) * Math.PI / 180;
+        pts.push({ x: cx + rr * Math.cos(ang), y: cy + rr * Math.sin(ang) });
+      }
+    }
+    // saída: desce da caixa e faz a curva para a esquerda
+    var rq = Math.min(40, Math.max(12, y0 - (sb.bottom - m.top - 6)));
+    reta(cxb, sb.bottom - m.top - 6, cxb, y0 - rq);
+    arco(cxb - rq, y0 - rq, rq, 0, 90);
+    var xFim = xL, ultimaEsq = false;
+    // linhas: a 0 é a de saída (vai para a esquerda), depois as fotos alternando direita e esquerda
+    for (var L = 0; L < ys.length; L++) {
+      var paraDireita = (L % 2 === 1);
+      var Rr = (L < ys.length - 1) ? (ys[L + 1] - ys[L]) / 2 : 0;   // raio da curva de volta (meia volta)
+      var Rp = (L > 0) ? (ys[L] - ys[L - 1]) / 2 : rq;               // raio da curva que chegou nesta linha
+      if (L < ys.length - 1) {
+        if (paraDireita) {
+          reta(xL + Rp, ys[L], xR - Rr, ys[L]);
+          arco(xR - Rr, ys[L] + Rr, Rr, -90, 90);
+        } else {
+          reta(L === 0 ? cxb - rq : xR - Rp, ys[L], xL + Rr, ys[L]);
+          arco(xL + Rr, ys[L] + Rr, Rr, -90, -270);
+        }
+      } else {
+        // última linha (vídeos): vai até a ponta, curva para baixo e entra na horizontal até o lado do botão
+        var rf = 50;
+        if (paraDireita) {
+          reta(xL + Rp, ys[L], xR - rf, ys[L]);
+          arco(xR - rf, ys[L] + rf, rf, -90, 0);
+          reta(xR, ys[L] + rf, xR, yb - rf);
+          arco(xR - rf, yb - rf, rf, 0, 90);
+          reta(xR - rf, yb, vr.right - m.left + 34, yb);
+        } else {
+          reta(xR - Rp, ys[L], xL + rf, ys[L]);
+          arco(xL + rf, ys[L] + rf, rf, -90, -180);
+          reta(xL, ys[L] + rf, xL, yb - rf);
+          arco(xL + rf, yb - rf, rf, 180, 90);
+          reta(xL + rf, yb, vr.left - m.left - 34, yb);
+        }
+      }
+    }
+    var seg = [], len = 0;
+    for (var j = 1; j < pts.length; j++) {
+      var d = Math.hypot(pts[j].x - pts[j - 1].x, pts[j].y - pts[j - 1].y);
+      seg.push(d); len += d;
+    }
+    if (first) {
+      trilhaDur = Math.max(5, Math.min(30, len / 240));
+      trilha.style.setProperty("--dur", trilhaDur + "s");
+    }
+    trilha.style.top = "0px";
+    var paws = trilha.querySelectorAll(".paw");
+    for (var q = paws.length - 1; q >= 0; q--) paws[q].remove();
+    var elapsed = still ? 0 : (performance.now() - trilhaT0) / 1000;
+    var passo = fora ? 120 : 100, k = 0, s = 26, acc = 0, si = 0;
+    while (s < len - 20) {
+      while (si < seg.length - 1 && acc + seg[si] < s) { acc += seg[si]; si++; }
+      var t = seg[si] ? (s - acc) / seg[si] : 0;
+      var A = pts[si], B = pts[si + 1];
+      var dx = B.x - A.x, dy = B.y - A.y, dl = Math.hypot(dx, dy) || 1;
+      var ux = dx / dl, uy = dy / dl;
+      var lado = [1, -1, 1][k % 3];              // direita, esquerda, direita: sem a pata da frente esquerda
+      var x = A.x + dx * t + (-uy) * lado * 13;
+      var y = A.y + dy * t + ux * lado * 13;
+      var ang = Math.atan2(dy, dx) * 180 / Math.PI + 90;
+      var sv = document.createElementNS(SVGNS, "svg");
+      sv.setAttribute("class", "paw");
+      sv.setAttribute("viewBox", "0 0 24 24");
+      var u = document.createElementNS(SVGNS, "use");
+      u.setAttribute("href", "#pata");
+      sv.appendChild(u);
+      sv.style.left = (x - 21).toFixed(1) + "px";
+      sv.style.top = (y - 21).toFixed(1) + "px";
+      sv.style.rotate = ang.toFixed(1) + "deg";
+      sv.style.animationDelay = ((s / len) * trilhaDur - elapsed).toFixed(2) + "s";
+      trilha.appendChild(sv);
+      k++; s += passo;
+    }
+  }
+  function startTrilha() {
+    clearTimeout(trilhaTimer);
+    trilha.classList.remove("on", "done");
+    trilha.hidden = false;
+    trilhaOn = true;
+    trilhaT0 = performance.now();
+    layoutTrilha(true);
+    if (still) { trilha.classList.add("done"); return; }
+    void trilha.offsetWidth;
+    trilha.classList.add("on");
+    trilhaTimer = setTimeout(function () { trilha.classList.add("done"); }, trilhaDur * 1000 + 700);
+  }
+  function stopTrilha() {
+    clearTimeout(trilhaTimer);
+    trilhaOn = false;
+    trilha.hidden = true;
+    trilha.classList.remove("on", "done");
+    voltar.classList.remove("brilho");
+  }
+  window.addEventListener("resize", function () { if (trilhaOn) layoutTrilha(); });
+  if (window.ResizeObserver) new ResizeObserver(function () { if (trilhaOn) layoutTrilha(); }).observe(mainEl);
+
   function revealPhotos() {
     gallery.hidden = false;
     void gallery.offsetWidth;
     gallery.classList.add("show");
     fim.hidden = false;
+    startTrilha();
     setTimeout(function () {
       gallery.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "start" });
     }, still ? 0 : 500);
@@ -193,9 +446,10 @@ h1 {
   function openBox() {
     if (box.classList.contains("open")) return;
     box.classList.add("open");
+    box.classList.add("flash");
+    setTimeout(function () { box.classList.remove("flash"); }, 1100);
     box.setAttribute("aria-expanded", "true");
     box.setAttribute("aria-label", "Caixa aberta");
-    cue.textContent = "";
     if (still) { render(1, 1); revealPhotos(); return; }
     var start = null, shown = false, total = 2200;
     function frame(ts) {
@@ -218,7 +472,6 @@ h1 {
       box.classList.remove("open");
       box.setAttribute("aria-expanded", "false");
       box.setAttribute("aria-label", "Abrir a caixa para ver as fotos da Pandora");
-      cue.textContent = "Clique na caixa";
       closing = false;
       box.focus({ preventScroll: true });
     }
@@ -226,6 +479,7 @@ h1 {
       gallery.classList.remove("show");
       gallery.hidden = true;
       fim.hidden = true;
+      stopTrilha();
       window.scrollTo(0, 0);
     }
     if (still) { hidePhotos(); finish(); return; }
@@ -315,40 +569,53 @@ var MOSTRAR_ESPACOS_VAZIOS = true;
 
 (function () {
   var gallery = document.getElementById("gallery");
+  var videos = document.createElement("div");
+  videos.className = "videos";
   var ordem = 0;
 
-  function novoQuadro(classe) {
+  function novoQuadro(pai, classe) {
     var fig = document.createElement("figure");
     fig.className = "shot" + (classe ? " " + classe : "");
     fig.style.setProperty("--i", Math.min(ordem++, 12));
-    gallery.appendChild(fig);
+    pai.appendChild(fig);
     return fig;
   }
   function vazio(fig, nome) {
     if (fig.dataset.vazio) return;
     fig.dataset.vazio = "1";
-    if (!MOSTRAR_ESPACOS_VAZIOS) { fig.remove(); return; }
+    if (!MOSTRAR_ESPACOS_VAZIOS) {
+      var pai = fig.parentNode;
+      fig.remove();
+      if (pai === videos && !videos.children.length) videos.remove();
+      return;
+    }
     fig.style.aspectRatio = "";
     fig.innerHTML = '<span class="ph">' + nome + '<br><small>coloque o arquivo na pasta fotos</small></span>';
   }
 
   for (var n = 1; n <= QUANTIDADE_DE_FOTOS; n++) {
     (function (n) {
-      var fig = novoQuadro("");
+      var fig = novoQuadro(gallery, "");
       var nome = "foto" + n + ".jpg";
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "photo";
+      btn.setAttribute("aria-label", "Ampliar a foto " + n);
       var img = new Image();
       img.alt = "Foto " + n + " da Pandora";
       img.loading = "lazy";
       img.decoding = "async";
       img.addEventListener("error", function () { vazio(fig, nome); });
       img.src = "fotos/" + nome;
-      fig.appendChild(img);
+      btn.appendChild(img);
+      fig.appendChild(btn);
     })(n);
   }
 
+  gallery.appendChild(videos);
   for (var m = 1; m <= QUANTIDADE_DE_VIDEOS; m++) {
     (function (m) {
-      var fig = novoQuadro("video");
+      var fig = novoQuadro(videos, "video");
       var nome = "video" + m + ".mp4";
       var v = document.createElement("video");
       v.controls = true;
@@ -356,18 +623,84 @@ var MOSTRAR_ESPACOS_VAZIOS = true;
       v.preload = "metadata";
       v.setAttribute("aria-label", "Vídeo " + m + " da Pandora");
       v.addEventListener("loadedmetadata", function () {
-        if (!v.videoWidth || !v.videoHeight) return;
-        var r = v.videoWidth / v.videoHeight;
-        fig.style.aspectRatio = v.videoWidth + " / " + v.videoHeight;
-        fig.style.width = "min(100%, " + (80 * r).toFixed(1) + "vh)";   // vídeo em pé fica centralizado e não passa de 80% da altura da tela
-        fig.style.justifySelf = "center";
-        fig.style.maxHeight = "none";
+        if (v.videoWidth && v.videoHeight) fig.style.aspectRatio = v.videoWidth + " / " + v.videoHeight;
       });
       v.addEventListener("error", function () { vazio(fig, nome); });
-      v.src = "fotos/" + nome;
+      v.src = "fotos/" + nome + "#t=0.1";   // mostra o primeiro quadro do vídeo, inclusive no iPhone
       fig.appendChild(v);
     })(m);
   }
+
+  // ===== Ampliar as fotos ao clicar =====
+  var lb = document.getElementById("lightbox");
+  var big = document.getElementById("lb-img");
+  var count = document.getElementById("lb-count");
+  var bClose = document.getElementById("lb-close");
+  var bPrev = document.getElementById("lb-prev");
+  var bNext = document.getElementById("lb-next");
+  var lista = [], atual = 0, abriu = null, fechando = null;
+
+  function fotos() { return Array.prototype.slice.call(gallery.querySelectorAll(".photo img")); }
+  function mostrar(i) {
+    atual = (i + lista.length) % lista.length;
+    big.src = lista[atual].currentSrc || lista[atual].src;
+    big.alt = lista[atual].alt;
+    count.textContent = (atual + 1) + " de " + lista.length;
+    [atual + 1, atual - 1].forEach(function (k) {
+      var vizinha = lista[(k + lista.length) % lista.length];
+      if (vizinha) { var pre = new Image(); pre.src = vizinha.currentSrc || vizinha.src; }
+    });
+  }
+  function abrir(i, botao) {
+    lista = fotos();
+    if (!lista.length) return;
+    clearTimeout(fechando);
+    abriu = botao;
+    var so1 = lista.length < 2;
+    bPrev.hidden = so1; bNext.hidden = so1;
+    mostrar(i);
+    lb.hidden = false;
+    document.body.classList.add("lb-open");
+    void lb.offsetWidth;
+    lb.classList.add("on");
+    bClose.focus();
+  }
+  function fechar() {
+    lb.classList.remove("on");
+    document.body.classList.remove("lb-open");
+    fechando = setTimeout(function () { lb.hidden = true; big.removeAttribute("src"); }, 230);
+    if (abriu) abriu.focus({ preventScroll: true });
+  }
+  gallery.addEventListener("click", function (e) {
+    var botao = e.target.closest(".photo");
+    if (!botao) return;
+    abrir(fotos().indexOf(botao.querySelector("img")), botao);
+  });
+  bClose.addEventListener("click", fechar);
+  bPrev.addEventListener("click", function () { mostrar(atual - 1); });
+  bNext.addEventListener("click", function () { mostrar(atual + 1); });
+  lb.addEventListener("click", function (e) { if (e.target === lb) fechar(); });
+  document.addEventListener("keydown", function (e) {
+    if (lb.hidden) return;
+    if (e.key === "Escape") fechar();
+    else if (e.key === "ArrowLeft" && lista.length > 1) mostrar(atual - 1);
+    else if (e.key === "ArrowRight" && lista.length > 1) mostrar(atual + 1);
+    else if (e.key === "Tab") {
+      var f = [bClose, bPrev, bNext].filter(function (b) { return !b.hidden; });
+      var k = f.indexOf(document.activeElement);
+      e.preventDefault();
+      f[(k + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus();
+    }
+  });
+  var x0 = null;
+  lb.addEventListener("touchstart", function (e) {
+    x0 = (e.touches.length === 1 && !(window.visualViewport && visualViewport.scale > 1.05)) ? e.touches[0].clientX : null;
+  }, { passive: true });
+  lb.addEventListener("touchend", function (e) {
+    if (x0 === null || lista.length < 2) return;
+    var dx = e.changedTouches[0].clientX - x0; x0 = null;
+    if (Math.abs(dx) > 50) mostrar(atual + (dx < 0 ? 1 : -1));
+  }, { passive: true });
 })();
 </script>
 </body>
