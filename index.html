@@ -70,8 +70,6 @@ h1 {
 .box.open { cursor: default; }
 .box svg {
   display: block; width: 100%; height: auto; overflow: visible;
-  filter: brightness(1) drop-shadow(0 0 22px rgba(241, 217, 168, 0.16)) drop-shadow(0 0 0 rgba(255, 255, 255, 0));
-  transition: filter .4s ease;
 }
 /* luz que pulsa atrás da caixa o tempo todo */
 .box::before {
@@ -80,21 +78,25 @@ h1 {
   animation: pulsa 2.8s ease-in-out infinite;
 }
 @media (max-width: 520px) { .box::before { inset: -16% -6%; } }
+/* brilho extra (hover e clarão) feito só com opacidade, sem filtros pesados */
+.box::after {
+  content: ""; position: absolute; inset: -30% -28%; z-index: -1; pointer-events: none; border-radius: 50%; opacity: 0;
+  background: radial-gradient(closest-side, rgba(255, 255, 255, .55), rgba(210, 225, 255, .22) 55%, transparent 100%);
+  transition: opacity .35s ease;
+}
+@media (max-width: 520px) { .box::after { inset: -22% -10%; } }
 @keyframes pulsa {
   0%, 100% { opacity: .3; transform: scale(.9); }
   50% { opacity: 1; transform: scale(1.06); }
 }
 /* meia luz ao passar o mouse (ou focar com o teclado) */
 @media (hover: hover) {
-  .box:not(.open):hover svg { filter: brightness(1.12) drop-shadow(0 0 30px rgba(255, 255, 255, .42)) drop-shadow(0 0 90px rgba(210, 225, 255, .38)); }
+  .box:not(.open):hover::after { opacity: 1; }
 }
-.box:not(.open):focus-visible svg { filter: brightness(1.12) drop-shadow(0 0 30px rgba(255, 255, 255, .42)) drop-shadow(0 0 90px rgba(210, 225, 255, .38)); }
+.box:not(.open):focus-visible::after { opacity: 1; }
 /* clarão ao clicar */
-.box.flash svg { animation: clarao 1s ease-out; }
-@keyframes clarao {
-  0%   { filter: brightness(1.55) drop-shadow(0 0 26px rgba(255, 255, 255, .95)) drop-shadow(0 0 70px rgba(255, 255, 255, .8)); }
-  100% { filter: brightness(1) drop-shadow(0 0 22px rgba(241, 217, 168, 0.16)) drop-shadow(0 0 0 rgba(255, 255, 255, 0)); }
-}
+.box.flash::after { animation: clarao 1s ease-out; }
+@keyframes clarao { from { opacity: 1; } to { opacity: 0; } }
 
 /* Feixe de luz e pegadas: da caixa até o botão (3 patas, sem a esquerda da frente) */
 .trilha { position: absolute; left: 0; right: 0; top: 0; height: 0; pointer-events: none; z-index: 1; }
@@ -138,7 +140,8 @@ h1 {
 .ph { color: var(--muted); font-size: .85rem; padding: 0 14px; }
 .gallery.show .shot {
   animation: release .9s cubic-bezier(.2, .8, .2, 1) forwards;
-  animation-delay: calc(var(--i) * 140ms);
+  animation-delay: calc(var(--i) * 90ms);
+  will-change: transform, opacity;
 }
 @keyframes release {
   from { opacity: 0; transform: translateY(-60px) scale(.7); }
@@ -179,7 +182,7 @@ body.lb-open { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .voltar { transition: none; }
   .box, .box svg { transition: none; }
-  .box.flash svg, .voltar::before { animation: none; }
+  .box.flash::after, .voltar::before { animation: none; }
   .box::before { animation: none; opacity: .6; }
   .trilha .paw, .trilha.on .paw, .trilha.done .paw { animation: none; }
   .gallery.show .shot { animation: none; opacity: 1; transform: none; }
@@ -423,6 +426,7 @@ body.lb-open { overflow: hidden; }
     }
   }
   function startTrilha() {
+    if (!box.classList.contains("open")) return;
     clearTimeout(trilhaTimer);
     trilha.classList.remove("on", "done");
     trilha.hidden = false;
@@ -458,7 +462,7 @@ body.lb-open { overflow: hidden; }
     void gallery.offsetWidth;
     gallery.classList.add("show");
     fim.hidden = false;
-    startTrilha();
+    setTimeout(startTrilha, still ? 0 : 1400);
     setTimeout(function () {
       gallery.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "start" });
     }, still ? 0 : 500);
@@ -468,6 +472,8 @@ body.lb-open { overflow: hidden; }
     if (box.classList.contains("open")) return;
     box.classList.add("open");
     box.classList.add("flash");
+    document.documentElement.classList.add("abrindo");
+    setTimeout(function () { document.documentElement.classList.remove("abrindo"); }, 3600);
     setTimeout(function () { box.classList.remove("flash"); }, 1100);
     box.setAttribute("aria-expanded", "true");
     box.setAttribute("aria-label", "Caixa aberta");
@@ -554,8 +560,10 @@ body.lb-open { overflow: hidden; }
   }
 
   var ultimo = 0;
+  var rootEl = document.documentElement;
   function draw(t) {
     if (!still && t - ultimo < 45) { requestAnimationFrame(draw); return; }   // ~22 quadros por segundo bastam para o brilho das estrelas
+    if (rootEl.classList.contains("abrindo")) { requestAnimationFrame(draw); return; }   // estrelas congelam enquanto a caixa abre
     ultimo = t;
     ctx.clearRect(0, 0, w, h);
     for (var i = 0; i < stars.length; i++) {
@@ -624,7 +632,7 @@ var MOSTRAR_ESPACOS_VAZIOS = true;
       btn.setAttribute("aria-label", "Ampliar a foto " + n);
       var img = new Image();
       img.alt = "Foto " + n + " da Pandora";
-      img.loading = "lazy";
+      img.loading = "eager";
       img.decoding = "async";
       img.addEventListener("error", function () { vazio(fig, nome); });
       img.src = "fotos/" + nome;
